@@ -2,6 +2,7 @@
   "name": "agriprofit",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "AgriProfit - B2B/B2G agricultural commerce and logistics",
   "workspaces": [
     "backend"

@@ -16,6 +16,9 @@ export function agpCreateApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  // Vercel terminates TLS in front of the function, so the client address and
+  // rate-limit key come from X-Forwarded-For on that single hop.
+  app.set('trust proxy', 1);
   app.use(cors());
   app.use(express.json({ limit: '100kb' }));
 

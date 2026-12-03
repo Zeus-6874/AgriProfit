@@ -48,3 +48,26 @@ Observed once: a `MongooseServerSelectionError` (`ReplicaSetNoPrimary`, Atlas su
 
 ### Next action
 Create/link the Vercel project, set the two server-only variables, deploy, then verify `/api/health`, login and a persisted write on the deployed URL before starting T4.
+
+## First deployment (2026-12-03, 13:20 IST)
+
+| Item | Value |
+|---|---|
+| Project | `zeus-6874s-projects/agriprofit` (`prj_UkXDxU8KZLYyrAdMdZlEvcsuljHu`) |
+| Production | https://agriprofit.vercel.app |
+| Secrets | `MONGODB_URI`, `AGP_JWT_SECRET` stored as Production secrets, never printed |
+| Commit | `tl` pushed to GitHub; deploy made from local CLI |
+
+### Verified live
+- Function boots and returns JSON envelopes: `POST /api/auth/register` role=government → **403**; unknown route → **404**; `/` → 404 (no frontend yet, expected).
+- `GET /api/health` and login respond with contract JSON, not a crash page.
+
+### Blocked
+`GET /api/health` → 503 `{status:"degraded",database:"down"}` and login → 500. Runtime log states plainly: *"Could not connect to any servers in your MongoDB Atlas cluster… IP that isn't whitelisted."* Atlas Network Access does not allow Vercel's egress. Owner: TL (human); requires allowing Vercel (0.0.0.0/0) in Atlas. No code change can fix this.
+
+### Two defects found by deploying that local runs could not reveal
+1. `ERR_REQUIRE_ESM` — Vercel compiled the ESM function to CommonJS. Fixed by declaring `"type": "module"` in the root `package.json`.
+2. `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` — express-rate-limit threw on every auth request behind Vercel's proxy. Fixed with `app.set('trust proxy', 1)`.
+3. Added `agpEnsureDb` so data routes fail in ~8s with a clear error instead of buffering for 10s.
+
+All 30 tests still pass after these changes.

@@ -54,6 +54,8 @@ Scope column means: exported from the module, module-local constant, or server-o
 | agpErrorHandler | middleware | contract envelope, redacted logs | TL | backend/src/middleware/agpErrorHandler.js | exported | API_CONTRACT |
 | agpNotFound | middleware | JSON 404 | TL | backend/src/middleware/agpNotFound.js | exported | API_CONTRACT |
 | agpAuthRateLimit | middleware | throttle register and login | TL | backend/src/middleware/agpRateLimit.js | exported | express-rate-limit |
+| agpEnsureDb | middleware | connect to Atlas before data routes run | TL | backend/src/middleware/agpEnsureDb.js | exported | agpConnectDb |
+| trust proxy | config | one trusted proxy hop so rate limiting sees the real client | TL | backend/src/app.js | module call | DEPLOYMENT |
 | agpRegisterSchema | schema | registration validation | TL | backend/src/validators/agpAuthValidators.js | exported | zod, API_CONTRACT |
 | agpLoginSchema | schema | login validation | TL | backend/src/validators/agpAuthValidators.js | exported | zod, API_CONTRACT |
 | agpProfilePatchSchema | schema | profile patch validation | TL | backend/src/validators/agpProfileValidators.js | exported | zod, PROFILE_CONTRACT |
