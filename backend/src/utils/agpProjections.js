@@ -91,6 +91,52 @@ export function agpToPrivateUser(user) {
 }
 
 /**
+ * Public listing shape. `farmer` is the user summary when the query populated
+ * farmerId, otherwise null and only farmerId is exposed.
+ */
+export function agpToListing(listing) {
+  const populatedFarmer =
+    listing.farmerId && typeof listing.farmerId === 'object' ? listing.farmerId : null;
+  const farmer = populatedFarmer ? agpToUserSummary(populatedFarmer) : null;
+
+  return {
+    id: agpAsId(listing.id || listing._id),
+    farmerId: agpAsId(farmer ? farmer.id : listing.farmerId),
+    farmer,
+    cropName: listing.cropName,
+    category: listing.category,
+    batchCode: listing.batchCode,
+    qualityGrade: listing.qualityGrade,
+    availableKg: listing.availableKg,
+    pricePerKgPaise: listing.pricePerKgPaise,
+    district: listing.district,
+    state: listing.state,
+    status: listing.status,
+    imageUrl: listing.imageUrl || null,
+    createdAt: listing.createdAt,
+    updatedAt: listing.updatedAt,
+  };
+}
+
+/**
+ * Mandi price row. isSimulated and source travel with every price so the UI can
+ * badge demo data instead of implying a live feed.
+ */
+export function agpToMandiPrice(price) {
+  return {
+    id: agpAsId(price.id || price._id),
+    cropName: price.cropName,
+    marketName: price.marketName,
+    district: price.district,
+    state: price.state,
+    pricePerKgPaise: price.pricePerKgPaise,
+    observedAt: price.observedAt,
+    source: price.source,
+    isSimulated: price.isSimulated !== false,
+  };
+}
+
+/**
  * Public user identity carried inside orders, jobs and review payloads later.
  */
 export function agpToUserSummary(user) {

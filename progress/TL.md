@@ -93,3 +93,21 @@ Satisfies QA_TEST_PLAN Q01 (five seeded accounts log in) on production. `/` retu
 - Base URL for DEV1: `https://agriprofit.vercel.app/api`
 - Demo password: value of `AGP_SEED_PASSWORD` (default `AgriProfit@2026`), seed accounts listed in `backend/src/scripts/agpSeedAccounts.js`
 - T1 complete. Next per `docs/PLAN.md`: T4 (listings, orders, optimizer, delivery jobs).
+
+## T4 part 1: listings and mandi prices (2026-12-03, 14:05 IST)
+
+Shipped the first half of T4 on `tl`: `/api/listings` (list, create, read, patch) and `/api/mandi-prices`.
+
+### Behaviour
+- Listings default to `status=active`, newest first, `page`/`limit` from the contract (default 20, cap 50). `cropName` and `district` match case-insensitively and exactly; `category` filters; a farmer may pass `mine=true` to see their own listings in every status.
+- Creation is farmer-only, `400` with per-field messages for a fractional or zero quantity, an unknown category or grade, or a client-supplied `farmerId`/`status`. `batchCode` is upper-cased, unique per farmer (`409 CONFLICT` on reuse) and immutable afterwards.
+- Updates are owner-only. Another account, whatever its role, gets `403`; an unknown id gets `404`. Both write routes are throttled at 60 requests per minute.
+- Every listing response includes a `farmer` summary (id, role, displayName, district, state, avatarUrl) and never any contact field.
+- Mandi prices come from the `mandiprices` collection, seeded by `npm --prefix backend run seed:mandi`: 24 rows, 8 crops × 3 Maharashtra markets. No live eNAM feed is connected, so each row carries `source` and `isSimulated: true`, and `meta.isSimulated` states whether the whole page is simulated. An empty result stays empty rather than being filled with invented data.
+
+### Verification
+- `npm test` in `backend`: **63 passed, 0 failed, 0 skipped** (was 30). New: 26 database-free contract tests (validators, paging clamp, ownership guard, projections, list envelope) and 7 live-database tests that create, filter, patch and clean up an `AGPTEST` listing.
+- Deployed to production and checked against `https://agriprofit.vercel.app/api`: mandi 200 with `meta{page,limit,total,isSimulated}`; create 201 with the populated farmer summary; duplicate batch 409; wholesaler create 403; `cropName` filter returns the new listing; single read 200; owner patch 200; wholesaler patch 403; fractional kg 400 `{"availableKg":"Must be a whole number of kilograms"}`; no token 401. Verification listings were deleted from the demo database afterwards.
+
+### Not done yet (rest of T4)
+Orders with atomic reservation and oversell prevention, the profit/route optimizer, and delivery jobs. `availableKg` is the quantity orders will decrement once that lands; until then a farmer patch can set it directly.

@@ -8,6 +8,8 @@ import { Router } from 'express';
 import { agpHealthRouter } from './agpHealthRoutes.js';
 import { agpAuthRouter } from './agpAuthRoutes.js';
 import { agpProfileRouter } from './agpProfileRoutes.js';
+import { agpListingRouter } from './agpListingRoutes.js';
+import { agpMandiRouter } from './agpMandiRoutes.js';
 import { agpEnsureDb } from '../middleware/agpEnsureDb.js';
 
 export const agpRoutes = Router();
@@ -20,3 +22,5 @@ agpRoutes.use(agpEnsureDb);
 
 agpRoutes.use('/auth', agpAuthRouter);
 agpRoutes.use('/profiles', agpProfileRouter);
+agpRoutes.use('/listings', agpListingRouter);
+agpRoutes.use('/mandi-prices', agpMandiRouter);

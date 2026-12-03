@@ -83,3 +83,41 @@ Scope column means: exported from the module, module-local constant, or server-o
 | root workspaces | config | install backend deps at repo root for Vercel | TL | package.json | file | DEPLOYMENT |
 | agpAuthContract tests | test suite | 24 database-free contract tests | TL | backend/test/agpAuthContract.test.js | file | API_CONTRACT |
 | agpAuthSmoke tests | test suite | seeded role login, skips without MONGODB_URI | TL | backend/test/agpAuthSmoke.test.js | file | API_CONTRACT |
+| AgpListing | model | listings collection | TL | backend/src/models/AgpListing.js | exported | DATABASE_SCHEMA |
+| AGP_LISTING_CATEGORIES | constant | marketplace category enum | TL | backend/src/models/AgpListing.js | exported | MVP_REQUIREMENTS F06 |
+| AGP_LISTING_GRADES | constant | A/B/C quality enum | TL | backend/src/models/AgpListing.js | exported | DATABASE_SCHEMA |
+| AGP_LISTING_STATUSES | constant | active/closed enum | TL | backend/src/models/AgpListing.js | exported | DATABASE_SCHEMA |
+| AgpMandiPrice | model | mandiprices collection | TL | backend/src/models/AgpMandiPrice.js | exported | DATABASE_SCHEMA |
+| agpPagination | function | page/limit/skip clamp | TL | backend/src/utils/agpPagination.js | exported | API_CONTRACT |
+| AGP_PAGE_LIMIT_DEFAULT | constant | 20 rows per page | TL | backend/src/utils/agpPagination.js | exported | API_CONTRACT |
+| AGP_PAGE_LIMIT_MAX | constant | 50 row cap | TL | backend/src/utils/agpPagination.js | exported | API_CONTRACT |
+| agpPaginationMeta | function | list meta envelope | TL | backend/src/utils/agpPagination.js | exported | API_CONTRACT |
+| agpListingCreateSchema | schema | listing creation body | TL | backend/src/validators/agpListingValidators.js | exported | API_CONTRACT |
+| agpListingPatchSchema | schema | listing patch body | TL | backend/src/validators/agpListingValidators.js | exported | API_CONTRACT |
+| agpListingQuerySchema | schema | listing filters, page, limit, mine | TL | backend/src/validators/agpListingValidators.js | exported | API_CONTRACT |
+| agpMandiQuerySchema | schema | mandi filters | TL | backend/src/validators/agpMandiValidators.js | exported | API_CONTRACT |
+| agpCreateListing | service | create a farmer listing | TL | backend/src/services/agpListingService.js | exported | agpListingCreateSchema |
+| agpListListings | service | filtered paged listing read | TL | backend/src/services/agpListingService.js | exported | API_CONTRACT |
+| agpGetListingById | service | single listing read | TL | backend/src/services/agpListingService.js | exported | API_CONTRACT |
+| agpUpdateListing | service | owner-only listing patch | TL | backend/src/services/agpListingService.js | exported | API_CONTRACT |
+| agpAssertListingOwner | function | owner guard, 403/404 | TL | backend/src/services/agpListingService.js | exported | API_CONTRACT |
+| agpListMandiPrices | service | paged mandi read | TL | backend/src/services/agpMandiService.js | exported | API_CONTRACT |
+| agpGetListings | controller | GET /listings | TL | backend/src/controllers/agpListingController.js | exported | API_CONTRACT |
+| agpPostListing | controller | POST /listings | TL | backend/src/controllers/agpListingController.js | exported | API_CONTRACT |
+| agpGetListing | controller | GET /listings/:id | TL | backend/src/controllers/agpListingController.js | exported | API_CONTRACT |
+| agpPatchListing | controller | PATCH /listings/:id | TL | backend/src/controllers/agpListingController.js | exported | API_CONTRACT |
+| agpGetMandiPrices | controller | GET /mandi-prices | TL | backend/src/controllers/agpMandiController.js | exported | API_CONTRACT |
+| agpListingRouter | router | /api/listings | TL | backend/src/routes/agpListingRoutes.js | exported | API_CONTRACT |
+| agpMandiRouter | router | /api/mandi-prices | TL | backend/src/routes/agpMandiRoutes.js | exported | API_CONTRACT |
+| agpValidateQuery | middleware | validated query string | TL | backend/src/middleware/agpValidate.js | exported | API_CONTRACT |
+| agpWriteRateLimit | middleware | 60 write requests per minute | TL | backend/src/middleware/agpRateLimit.js | exported | API_CONTRACT |
+| agpSendList | function | list envelope with meta | TL | backend/src/utils/agpResponse.js | exported | API_CONTRACT |
+| agpToListing | function | listing response shape | TL | backend/src/utils/agpProjections.js | exported | DATABASE_SCHEMA |
+| agpToMandiPrice | function | mandi response shape with source flag | TL | backend/src/utils/agpProjections.js | exported | API_CONTRACT |
+| AGP_MANDI_SOURCE | constant | simulated-data source label | TL | backend/src/scripts/agpSeedMandi.js | module local | API_CONTRACT |
+| AGP_MANDI_MARKETS | constant | three Maharashtra markets | TL | backend/src/scripts/agpSeedMandi.js | module local | DATABASE_SCHEMA |
+| AGP_MANDI_CROP_PRICES | constant | eight-crop simulated price table | TL | backend/src/scripts/agpSeedMandi.js | module local | DATABASE_SCHEMA |
+| agpSeedMandiPrices | function | idempotent mandi upsert | TL | backend/src/scripts/agpSeedMandi.js | module local | AgpMandiPrice |
+| seed:mandi | script | run the mandi seed | TL | backend/package.json | script | agpSeedMandi |
+| agpListingsContract tests | test suite | 26 database-free listing and mandi tests | TL | backend/test/agpListingsContract.test.js | file | API_CONTRACT |
+| agpListingsSmoke tests | test suite | live listing lifecycle with cleanup, skips without MONGODB_URI | TL | backend/test/agpListingsSmoke.test.js | file | API_CONTRACT |

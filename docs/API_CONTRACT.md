@@ -52,3 +52,13 @@ Production base URL: `https://agriprofit.vercel.app/api`. Local base URL: `http:
 Auth flow: `POST /auth/register` or `POST /auth/login` → `data.token` plus `data.user` (private shape). Send `Authorization: Bearer <token>` on every other call. Keep the token in memory (or sessionStorage at most); there is no refresh flow, so a 401 means send the user back to `/login`. Load the session on boot with `GET /auth/me`, which returns the same private user shape.
 
 Verified live responses: login 200 for all five seeded roles; `/auth/me` 200 with no `passwordHash`; `PATCH /profiles/me` 200 and persisted; `GET /profiles/:id` 200 public shape with no email, phone or address; privileged registration 403; duplicate email 409; missing or bad token 401. Errors are always `{ "error": { "code", "message", "fields"? } }` — branch on `code`, not on message text. `fields` keys match request body keys for `VALIDATION_ERROR`.
+
+### T4 additions (listings, mandi prices), verified 2026-12-03
+
+`GET /listings` and `GET /mandi-prices` return the list envelope `{ "data": [...], "meta": { "page", "limit", "total", "isSimulated"? } }`. Listings default to `status=active`; a farmer may pass `mine=true` to see their own listings in every status (403 for other roles) and `status` to narrow. `cropName` and `district` match case-insensitively and exactly; `limit` is capped at 50.
+
+Listing item: `{id, farmerId, farmer, cropName, category, batchCode, qualityGrade, availableKg, pricePerKgPaise, district, state, status, imageUrl, createdAt, updatedAt}`. `farmer` is `{id, role, displayName, avatarUrl, district, state}`. `batchCode` is normalised to upper case, unique per farmer (409 `CONFLICT` on reuse) and immutable after creation; a patch may change crop, category, grade, quantity, price, place, image and `status`.
+
+Categories: `vegetables`, `fruits`, `grains`, `pulses`, `oilseeds`, `spices`, `other`. Grades: `A`, `B`, `C`. Quantities are whole kg, prices whole paise per kg.
+
+No live mandi feed is connected. Every price row carries `source` and `isSimulated`, and `meta.isSimulated` is true when the whole page is simulated — render the badge from that flag, never as live data. Seed with `npm --prefix backend run seed:mandi` (24 rows, three Maharashtra markets, eight crops).
