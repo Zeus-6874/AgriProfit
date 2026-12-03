@@ -1,0 +1,46 @@
+# API contract
+
+Owner: TL | Version: 1.0 | Status: Draft for TL approval | Updated: 2026-12-03
+
+Base `/api`. JSON success `{ "data": ... }`; list `{ "data": [...], "meta": { "page":1,"limit":20,"total":0 } }`; failure `{ "error": { "code":"VALIDATION_ERROR","message":"...","fields":{} } }`. HTTP 200 read/update, 201 create, 400 invalid, 401 unauthenticated, 403 forbidden, 404 missing, 409 conflict, 500 sanitized. JSON IDs strings, dates ISO UTC; amounts paise, kg integer. All endpoints authenticated except health, register, login. Proposed bearer access token held in memory; password hashed with bcrypt; no tokens in URLs or logs. Reload may require login; no refresh flow required. Use rate limits on auth and writes. All list endpoints page/limit (max 50), relevant status/crop/category filters. Server scopes private reads to participant.
+
+| Method/path | Actor | Body or query → data |
+|---|---|---|
+| GET /health | public | → {status, database} (no secrets) |
+| POST /auth/register | public | email,password,role,displayName,district,state → {user,token} (three primary roles only) |
+| POST /auth/login | public | email,password → {user,token} |
+| GET /auth/me | any | → private user |
+| PATCH /profiles/me | any | allowed common fields and profile object → private user |
+| GET /profiles/:id | any | → public profile per PROFILE_CONTRACT |
+| GET /listings | any | cropName,category,district,page,limit → listing[] |
+| POST /listings | farmer | cropName,category,batchCode,qualityGrade,availableKg,pricePerKgPaise,district,state,imageUrl? → listing |
+| PATCH /listings/:id | owner farmer | allowed fields, no reserved quantity tampering → listing |
+| GET /listings/:id | any | → listing |
+| GET /mandi-prices | any | cropName,state → price[] with source, observedAt,isSimulated |
+| POST /optimizer/profit | farmer | listingId,quantityKg → {options,recommendedOptionId,isSimulated} |
+| POST /optimizer/routes | farmer/buyer | listingId,quantityKg,destination → {options,recommendedOptionId,isSimulated} |
+| POST /orders | wholesaler/government | listingId,quantityKg,destination,sampleId? → order |
+| GET /orders | farmer/buyer | status → own order[] |
+| GET /orders/:id | participants | → order with relevant jobs |
+| POST /orders/:id/confirm | owner farmer | {} → order with routeQuote |
+| POST /orders/:id/reject | owner farmer | {} → order |
+| POST /orders/:id/cancel | owner buyer | {} → pending order cancelled |
+| POST /orders/:id/complete | owner buyer | {} → completed order with simulated settlement |
+| GET /delivery-jobs | deliveryPartner | status=available or mine=true → eligible jobs / own jobs |
+| POST /delivery-jobs/:id/accept | deliveryPartner | {} → job |
+| POST /delivery-jobs/:id/status | assigned partner | status (pickedUp/delivered) → job |
+| GET /hubs | any | → active hubs |
+| GET /hub/inventory | hubManager | → assigned inventory[] |
+| GET /hub/incoming | hubManager | → assigned incoming first-mile jobs |
+| POST /hub/receive | hubManager | orderId,quantityKg,qualityStatus → inventory |
+| POST /hub/dispatch | hubManager | orderId → inventory and lastMile job |
+| POST /samples | buyer | listingId,note? → sample |
+| GET /samples | buyer/farmer | → own sample[] |
+| POST /samples/:id/status | participants | status → sample (role transitions per ORDER_FLOW) |
+| POST /reviews | participants | orderId,recipientId,contextKey,stars,comment? → review |
+| GET /profiles/:id/reviews | any | → sanitized review[] |
+| GET /requirements | any | → open requirement[] |
+| POST /requirements | government | cropName,quantityKg,district,deadline → requirement |
+| GET /analytics/government | government | → {completedOrders,totalVolumeKg,totalTradePaise,procurementPaise,byCrop,byDistrict,isSimulated} |
+
+List/item entity shapes follow DATABASE_SCHEMA, excluding sensitive data; user shapes follow PROFILE_CONTRACT. `options` array: {id,label,routeType,hubId,grossPaise,totalCostPaise,netPaise,estimatedMinutes,feasible,reason,isSimulated}. Analytics byCrop/byDistrict entries {label,volumeKg,tradePaise}. `recommendedOptionId` null if none feasible. Farmer optimizer can compare mandi estimates with marketplace options; no sale execution implied by a quote. Server computes quote again on confirm. Proposed contract requires TL approval before dependent UI development.

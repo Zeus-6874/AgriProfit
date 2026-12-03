@@ -1,0 +1,5 @@
+# Deployment and local fallback
+
+Owner: TL | Version: 1.0 | Status: Draft for TL approval | Updated: 2026-12-03
+
+TL only deploys. Confirm actual Vercel configuration and runtime from official docs before wiring; one project, Vite build plus Express API via supported Functions/Services approach. API routes must take precedence over SPA fallback. Keep MONGODB_URI and AGP_JWT_SECRET server-only; optional AGP_DEMO_MODE server flag; no VITE_ secret. Set secrets through dashboard/CLI, never paste into logs. Use least-privilege dev credentials, test DB distinct from production; cache connection, avoid unbounded pool. Verify Node version and npm lockfiles, frontend build and backend tests. Verify /api/health, login, deep link, persisted write, all role routes on phone. DEV3 validates. Local fallback: run backend and frontend with their npm scripts, Vite proxy, use approved demo DB; if Atlas unavailable, label any mock as non-persistent. Keep a screenshot/demo recording if available; never claim it is live. No deployment performed by this package.
