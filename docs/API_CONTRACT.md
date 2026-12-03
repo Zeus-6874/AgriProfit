@@ -114,3 +114,21 @@ All delivery routes are `deliveryPartner` only (403 for every other role):
 - Settlement is still simulated: completion sets `settlementStatus: "simulated"`. No payment is ever taken.
 
 Job item: `{id, orderId, legType, pickup:{label,district,state,lat,lng}, destination:{label,district,state,lat,lng}, quantityKg, feePaise, partnerId, partner, status, createdAt, updatedAt}`. `partner` is `{id, role, displayName, avatarUrl, district, state}` or `null` while unassigned. `pickup.label` is `Farm gate, <district>`. There is no `cropName` or `distanceKm` on a job yet.
+
+### T4 optimizer (profit and route comparison), verified 2026-12-03
+
+`POST /optimizer/routes` — `{listingId, quantityKg, destination:{district, state, label?}}` (any authenticated role).
+`POST /optimizer/profit` — `{listingId, quantityKg}`; the destination is assumed to be the listing's own district and the response says `destinationAssumed: true`.
+
+Both return `{data: {listingId, cropName, batchCode, quantityKg, pricePerKgPaise, destination, options[], recommendedOptionId, isSimulated, tariff, note}}`.
+
+Option shape (matches the frontend component):
+`{id, label, routeType:"direct"|"hub", hubId, hubName, distanceKm, pricePerKgPaise, quantityKg, grossPaise, transportPaise, handlingPaise, otherPaise, totalCostPaise, netPaise, estimatedMinutes, feasible, reason, isSimulated}`.
+
+- `netPaise = grossPaise − totalCostPaise`; `grossPaise = quantityKg × pricePerKgPaise`. All money is integer paise and some fields are `null` (no distance matrix): `distanceKm` and `estimatedMinutes` are `null`, so show an estimate label rather than a road distance or ETA.
+- Tariff is explicitly configured and returned in `tariff`: direct = ₹50 base + ₹2/kg; hub = two legs at ₹50 base + ₹1.20/kg plus hub handling (`handlingFeePaise` per kg from the hub row + ₹0.40/kg). Every option has `isSimulated: true`. No live freight rate, distance or mandi feed is used, and a quote never executes a sale.
+- Ordering: feasible options first, then `netPaise` descending, then `estimatedMinutes` ascending, then `id`. `recommendedOptionId` is `null` when nothing is feasible.
+- Hub options are priced but always `feasible: false` with the reason `Hub receipt and dispatch are not available yet, so this route cannot be booked.` — the comparison is visible, no order can be stranded on a leg nothing can accept.
+- Hubs come from the `hubs` collection (`npm --prefix backend run seed:hubs` creates two fictional Maharashtra hubs). With no active hub, only the direct option is returned; nothing is invented.
+
+`POST /orders/:id/confirm` now runs this engine on the order and books the recommended option: `routeType` and `routeQuote` come from the option and the delivery leg's `feePaise` is the option's `transportPaise`. If no option is feasible the order is put back to `pending` with `409 CONFLICT` (`No feasible delivery route for this order, so it stays pending`). The quote and the leg fee therefore always agree.

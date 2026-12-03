@@ -12,10 +12,8 @@ import mongoose from 'mongoose';
 import { AgpListing } from '../models/AgpListing.js';
 import { AgpOrder } from '../models/AgpOrder.js';
 import { AgpAppError, AGP_ERROR_CODES } from '../utils/agpErrors.js';
-import {
-  agpCreateDirectJob,
-  agpDeliveryFeePaise,
-} from './agpDeliveryService.js';
+import { agpCreateDirectJob } from './agpDeliveryService.js';
+import { agpSelectRouteForOrder } from './agpOptimizerService.js';
 import { agpPagination, agpPaginationMeta } from '../utils/agpPagination.js';
 
 /** Fields shown for the listing an order belongs to. */
@@ -295,26 +293,26 @@ export async function agpTransitionOrder(user, orderId, action) {
 export async function agpConfirmOrder(user, orderId) {
   const order = await agpTransitionOrder(user, orderId, 'confirm');
 
-  // Confirmation is where the route is chosen. Direct is the only route that
-  // exists until hub routing ships, so the order gets one direct leg and a
-  // quote whose fee is explicitly a simulated estimate.
+  // Confirmation is where the route is chosen: the optimizer prices the order,
+  // and only a feasible option may be booked. The leg's fee is the option's
+  // cost, so the quote the farmer sees and the fee a partner earns agree.
   try {
-    await agpCreateDirectJob(order);
-    const feePaise = agpDeliveryFeePaise(order.quantityKg);
+    const { option } = await agpSelectRouteForOrder(order);
+    await agpCreateDirectJob(order, option);
     await AgpOrder.updateOne(
       { _id: order._id, status: 'confirmed' },
       {
         $set: {
-          routeType: 'direct',
+          routeType: option.routeType,
           routeQuote: {
-            routeType: 'direct',
-            hubId: null,
-            distanceKm: null,
-            transportPaise: feePaise,
-            handlingPaise: 0,
-            otherPaise: 0,
-            totalCostPaise: feePaise,
-            estimatedMinutes: null,
+            routeType: option.routeType,
+            hubId: option.hubId || null,
+            distanceKm: option.distanceKm ?? null,
+            transportPaise: option.transportPaise,
+            handlingPaise: option.handlingPaise,
+            otherPaise: option.otherPaise,
+            totalCostPaise: option.totalCostPaise,
+            estimatedMinutes: option.estimatedMinutes ?? null,
             isSimulated: true,
           },
         },

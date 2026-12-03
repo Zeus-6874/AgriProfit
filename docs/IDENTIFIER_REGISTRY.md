@@ -172,3 +172,25 @@ Scope column means: exported from the module, module-local constant, or server-o
 | agpToDeliveryJob | function | job response shape | TL | backend/src/utils/agpProjections.js | exported | API_CONTRACT |
 | agpDeliveryJobsContract tests | test suite | 15 database-free job tests | TL | backend/test/agpDeliveryJobsContract.test.js | file | API_CONTRACT |
 | agpDeliveryJobsSmoke tests | test suite | leg lifecycle and atomic accept, skips without MONGODB_URI | TL | backend/test/agpDeliveryJobsSmoke.test.js | file | ORDER_FLOW |
+| AgpHub | model | hubs collection, optimizer candidates | TL | backend/src/models/AgpHub.js | exported | DATABASE_SCHEMA |
+| agpOptimizerService | service | tariff, option builders, ranking, API and order selection | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| AGP_OPTIMIZER_TARIFF | constant | explicit simulated paise tariff | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| AGP_HUB_ROUTE_UNAVAILABLE_REASON | constant | why hub routes cannot be booked | TL | backend/src/services/agpOptimizerService.js | exported | ORDER_FLOW |
+| AGP_NO_DESTINATION_REASON / AGP_OVER_CAPACITY_REASON | constant | infeasibility explanations | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| agpDirectOption | function | direct route pricing | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| agpHubOption | function | hub route pricing, always infeasible | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| agpRankOptions | function | feasible/net/minutes/id ordering | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| agpOptimizeListing | function | build and rank an option set | TL | backend/src/services/agpOptimizerService.js | exported | OPTIMIZATION_ENGINE |
+| agpRunRouteOptimizer | service | POST /optimizer/routes | TL | backend/src/services/agpOptimizerService.js | exported | API_CONTRACT |
+| agpRunProfitOptimizer | service | POST /optimizer/profit | TL | backend/src/services/agpOptimizerService.js | exported | API_CONTRACT |
+| agpSelectRouteForOrder | service | bookable option for confirmation | TL | backend/src/services/agpOptimizerService.js | exported | ORDER_FLOW |
+| agpOptimizerRouteSchema | validator | route comparison body | TL | backend/src/validators/agpOptimizerValidators.js | exported | API_CONTRACT |
+| agpOptimizerProfitSchema | validator | profit comparison body | TL | backend/src/validators/agpOptimizerValidators.js | exported | API_CONTRACT |
+| agpPostRouteOptimizer | controller | POST /optimizer/routes handler | TL | backend/src/controllers/agpOptimizerController.js | exported | API_CONTRACT |
+| agpPostProfitOptimizer | controller | POST /optimizer/profit handler | TL | backend/src/controllers/agpOptimizerController.js | exported | API_CONTRACT |
+| agpOptimizerRouter | router | /api/optimizer | TL | backend/src/routes/agpOptimizerRoutes.js | exported | API_CONTRACT |
+| AGP_SEED_HUBS | constant | two fictional Maharashtra hubs | TL | backend/src/scripts/agpSeedHubs.js | exported | DATABASE_SCHEMA |
+| agpSeedHubs | function | idempotent hub upsert | TL | backend/src/scripts/agpSeedHubs.js | exported | AgpHub |
+| seed:hubs | script | run the hub seed | TL | backend/package.json | script | agpSeedHubs |
+| agpOptimizerContract tests | test suite | 17 database-free optimizer tests | TL | backend/test/agpOptimizerContract.test.js | file | OPTIMIZATION_ENGINE |
+| agpOptimizerSmoke tests | test suite | live pricing and confirm/book alignment | TL | backend/test/agpOptimizerSmoke.test.js | file | OPTIMIZATION_ENGINE |

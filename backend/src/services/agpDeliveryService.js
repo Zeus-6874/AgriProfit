@@ -98,7 +98,7 @@ export function agpAssertJobStatusChange(job, user, nextStatus) {
  * confirmation after the order is already confirmed; the unique
  * orderId+legType index makes a repeat call harmless.
  */
-export async function agpCreateDirectJob(order) {
+export async function agpCreateDirectJob(order, quote = null) {
   const existing = await AgpDeliveryJob.findOne({ orderId: order._id, legType: 'direct' });
   if (existing) {
     return existing;
@@ -126,7 +126,9 @@ export async function agpCreateDirectJob(order) {
         lng: destination.lng ?? null,
       },
       quantityKg: order.quantityKg,
-      feePaise: agpDeliveryFeePaise(order.quantityKg),
+      // The optimiser's chosen option sets the fee; the local estimate is only a
+      // fallback for a caller that has not priced the order.
+      feePaise: quote?.transportPaise ?? agpDeliveryFeePaise(order.quantityKg),
       partnerId: null,
       status: 'available',
     });

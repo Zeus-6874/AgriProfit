@@ -150,3 +150,21 @@ The concurrency test, run against Atlas: three simultaneous 600 kg orders on one
 
 ### Still missing
 Hub legs (`firstMile`/`lastMile`), hub receipt/dispatch, samples, reviews, requirements, analytics and the profit/route optimizer. Lists and hubs remain labelled preview data in the frontend.
+
+## T4 part 4: profit/route optimizer and optimizer-driven confirmation (2026-12-03, 15:45 IST)
+
+`/api/optimizer/routes` and `/api/optimizer/profit` are live, and order confirmation now books the optimizer's recommendation instead of assuming a direct route.
+
+### Behaviour
+- Deterministic integer-paise arithmetic on one explicit tariff: direct ₹50 + ₹2/kg; hub two legs at ₹50 + ₹1.20/kg plus the hub's `handlingFeePaise` per kg and ₹0.40/kg. Every option is `isSimulated: true` with a `tariff` block and a note stating no live freight rate or distance matrix is connected.
+- `netPaise = gross − totalCost`; ranking is feasible first, then net desc, then minutes asc, then id; `recommendedOptionId` is null when nothing is feasible.
+- `distanceKm` and `estimatedMinutes` are null because no distance matrix exists — the UI must not show a road distance.
+- Hub options are priced for comparison but always `feasible: false` (`Hub receipt and dispatch are not available yet`), so no order can be routed into a leg nothing can accept. Hubs come from the `hubs` collection; two fictional hubs are seeded with `npm --prefix backend run seed:hubs`.
+- Confirmation runs the engine, takes the recommended feasible option, writes `routeType`/`routeQuote` from it, and gives the delivery leg that option's `transportPaise` as `feePaise` — quote and leg can no longer disagree. No feasible option → 409 and the order returns to `pending`.
+- A confirmed order's stock is already reserved, so order selection prices with `stockCommitted: true`; otherwise the reduced `availableKg` made every order look over-capacity. That bug was caught by the existing order suite before deploy.
+
+### Verification
+`npm --prefix backend test`: **147 passed, 0 failed, 0 skipped** (was 126). New: 17 database-free tests (tariff, hub arithmetic, feasibility, ranking and the request validators) and 4 live-Atlas tests (direct vs hub comparison, profit mode's assumed destination, 404, and confirmation booking the option fee onto both the quote and the leg).
+
+### Still missing
+Hub receipt/dispatch and inventory, samples, reviews, requirements, analytics.

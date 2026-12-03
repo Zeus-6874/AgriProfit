@@ -13,7 +13,8 @@
     "start": "node src/server.js",
     "test": "node --test",
     "seed": "node src/scripts/agpSeedDemo.js",
-    "seed:mandi": "node src/scripts/agpSeedMandi.js"
+    "seed:mandi": "node src/scripts/agpSeedMandi.js",
+    "seed:hubs": "node src/scripts/agpSeedHubs.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

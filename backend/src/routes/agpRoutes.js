@@ -12,6 +12,7 @@ import { agpListingRouter } from './agpListingRoutes.js';
 import { agpMandiRouter } from './agpMandiRoutes.js';
 import { agpOrderRouter } from './agpOrderRoutes.js';
 import { agpDeliveryRouter } from './agpDeliveryRoutes.js';
+import { agpOptimizerRouter } from './agpOptimizerRoutes.js';
 import { agpEnsureDb } from '../middleware/agpEnsureDb.js';
 
 export const agpRoutes = Router();
@@ -28,3 +29,4 @@ agpRoutes.use('/listings', agpListingRouter);
 agpRoutes.use('/mandi-prices', agpMandiRouter);
 agpRoutes.use('/orders', agpOrderRouter);
 agpRoutes.use('/delivery-jobs', agpDeliveryRouter);
+agpRoutes.use('/optimizer', agpOptimizerRouter);
