@@ -23,3 +23,28 @@ All T1 identifiers were submitted in `docs/IDENTIFIER_REGISTRY.md` under the "T1
 
 ### Next action
 Seed the five fictional accounts once `MONGODB_URI` is present, run the database smoke suite, then deploy and verify `/api/health` before starting T4.
+
+## T1 verification against Atlas (2026-12-03, 13:05 IST)
+
+`MONGODB_URI` supplied by TL and configured locally. Real results, nothing inferred:
+
+| Check | Method | Result |
+|---|---|---|
+| Seed five accounts | `npm --prefix backend run seed` | exit 0, one account per role written |
+| Full suite | `npm --prefix backend test` | 30 passed, 0 failed, 0 skipped, exit 0 |
+| Health | `GET /api/health` | 200 `{status:"ok", database:"up"}` |
+| Five roles log in | `POST /api/auth/login` per seeded account | 200, role matches, 3-part token for each |
+| Private self | `GET /api/auth/me` (farmer token) | 200, email present, no passwordHash |
+| Public profile | `GET /api/profiles/:id` (wholesaler token) | 200, `farmName` present, no email/phone/receivingAddress |
+| Profile edit | `PATCH /api/profiles/me` then re-read | 200, bio persisted across requests |
+| Privileged registration | `POST /api/auth/register` role=government | 403 FORBIDDEN, no account created |
+| Duplicate email | `POST /api/auth/register` on seeded email | 409 EMAIL_TAKEN |
+
+Observed once: a `MongooseServerSelectionError` (`ReplicaSetNoPrimary`, Atlas suggests checking the IP access list) when the test suite and a verification script connected at the same moment. Passed unchanged on rerun. Treat the cluster connection as occasionally flaky under concurrent clients, not as a code defect.
+
+### Remaining blockers
+- Vercel project not created; `MONGODB_URI` and `AGP_JWT_SECRET` are not set as deployment environment variables. No deployment attempted, so `/api/health` is unverified on a deployed URL.
+- `tl` is not pushed; `origin` now points at GitHub and the branch is local only.
+
+### Next action
+Create/link the Vercel project, set the two server-only variables, deploy, then verify `/api/health`, login and a persisted write on the deployed URL before starting T4.
