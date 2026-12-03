@@ -71,3 +71,25 @@ Create/link the Vercel project, set the two server-only variables, deploy, then 
 3. Added `agpEnsureDb` so data routes fail in ~8s with a clear error instead of buffering for 10s.
 
 All 30 tests still pass after these changes.
+
+## First deployment operational (2026-12-03, 13:35 IST)
+
+Atlas Network Access now permits Vercel's egress. `https://agriprofit.vercel.app` is live and functional. Re-verified against the deployed URL, not locally:
+
+| Check | Live result |
+|---|---|
+| `GET /api/health` | 200 `{status:"ok", database:"up"}` in ~740ms |
+| Login, all five seeded roles | 200 each, role matches account, 3-part token |
+| `GET /api/auth/me` (farmer token) | 200, email present, no passwordHash |
+| `PATCH /api/profiles/me` then re-read | 200, new bio persisted across two invocations |
+| `GET /api/profiles/:id` | 200, `farmName` present, no email/phone/receivingAddress |
+| Register `role=government` | 403 FORBIDDEN |
+| Duplicate email registration | 409 EMAIL_TAKEN |
+| No token / malformed token | 401 both |
+
+Satisfies QA_TEST_PLAN Q01 (five seeded accounts log in) on production. `/` returns 404 by design: no frontend deployed yet, only `/api/*` is exposed.
+
+### Shared with the team
+- Base URL for DEV1: `https://agriprofit.vercel.app/api`
+- Demo password: value of `AGP_SEED_PASSWORD` (default `AgriProfit@2026`), seed accounts listed in `backend/src/scripts/agpSeedAccounts.js`
+- T1 complete. Next per `docs/PLAN.md`: T4 (listings, orders, optimizer, delivery jobs).
