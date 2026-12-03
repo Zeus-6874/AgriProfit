@@ -255,7 +255,30 @@ export function agpToDeliveryJob(job) {
 }
 
 /**
- * Public user identity carried inside orders, jobs and review payloads later.
+ * Review shape. `reviewer` is the summary when the query populated reviewerId;
+ * reviewerName and reviewerRole are also flat for the existing review lists.
+ */
+export function agpToReview(review) {
+  const reviewerDoc =
+    review.reviewerId && typeof review.reviewerId === 'object' ? review.reviewerId : null;
+
+  return {
+    id: agpAsId(review.id || review._id),
+    orderId: agpAsId(review.orderId),
+    reviewerId: agpAsId(reviewerDoc ? reviewerDoc.id || reviewerDoc._id : review.reviewerId),
+    reviewer: agpToUserSummary(reviewerDoc),
+    reviewerName: reviewerDoc?.displayName || null,
+    reviewerRole: review.reviewerRole || reviewerDoc?.role || null,
+    recipientId: agpAsId(review.recipientId),
+    contextKey: review.contextKey,
+    stars: review.stars,
+    comment: review.comment || null,
+    createdAt: review.createdAt,
+  };
+}
+
+/**
+ * Public user identity carried inside orders, jobs and review payloads.
  */
 export function agpToUserSummary(user) {
   if (!user) {

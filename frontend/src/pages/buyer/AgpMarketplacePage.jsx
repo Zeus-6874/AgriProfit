@@ -161,7 +161,7 @@ export function AgpMarketplacePage() {
 
   function handleOpenOrderModal(listing) {
     setOrderListing(listing);
-    setOrderQty(String(Math.min(500, listing.availableKg || 500)));
+    setOrderQty(String(Math.min(500, Math.max(0, Number(listing.availableKg) || 0))));
     setDestLabel(user?.profile?.receivingAddress || '');
     setDestDistrict(user?.district || 'Pune');
     setDestState(user?.state || 'Maharashtra');

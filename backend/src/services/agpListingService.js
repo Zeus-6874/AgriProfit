@@ -154,10 +154,11 @@ export async function agpUpdateListing(user, listingId, patch) {
   const listing = await AgpListing.findById(listingId);
   agpAssertListingOwner(listing, user);
 
-  // availableKg is the POST-reservation figure. Letting a patch set it while
-  // orders hold stock would hand out kilograms an order has already bought, so
-  // the field is frozen until those orders reach a terminal state.
-  if (patch.availableKg !== undefined) {
+  // availableKg is the POST-reservation figure. Lowering it is always honest:
+  // the farmer is withdrawing stock from sale. Raising it while orders hold
+  // stock would offer kilograms an order has already bought, so an increase is
+  // refused until those orders reach a terminal state.
+  if (patch.availableKg !== undefined && patch.availableKg > listing.availableKg) {
     const reserved = await AgpOrder.countDocuments({
       listingId: listing._id,
       status: { $in: AGP_LISTING_RESERVING_ORDER_STATUSES },
@@ -165,7 +166,7 @@ export async function agpUpdateListing(user, listingId, patch) {
     if (reserved > 0) {
       throw new AgpAppError(
         AGP_ERROR_CODES.CONFLICT,
-        'This listing has reserved stock for open orders, so its available quantity cannot be changed',
+        'This listing has reserved stock for open orders, so its available quantity can only be decreased',
         409,
       );
     }

@@ -312,7 +312,7 @@ export function AgpFarmerDashboardPage() {
                       <AgpStatusBadge status={order.status} />
                     </div>
                     <p className="font-title text-title-md text-on-surface">
-                      {agpFormatKg(order.quantityKg)} {order.cropName} →{' '}
+                      {agpFormatKg(order.quantityKg)} {order.listing?.cropName || order.cropName || 'Produce'} →{' '}
                       {order.destination?.district}
                     </p>
                     <p className="font-body text-body-md text-on-surface-muted agp-tabular">

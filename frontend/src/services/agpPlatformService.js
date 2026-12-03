@@ -127,7 +127,7 @@ export async function agpGetPublicProfile(id, { isDemoSession = false } = {}) {
 export async function agpGetProfileReviews(id, { isDemoSession = false } = {}) {
   return agpReadWithPreview({
     isDemoSession,
-    allowPreview: true,
+    allowPreview: false,
     liveCall: () => agpApiRequest(`/profiles/${id}/reviews`, { preserveEnvelope: true }),
     mockCall: () => agpDemoStore.getProfileReviews(id),
   });

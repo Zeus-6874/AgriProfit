@@ -6,6 +6,7 @@
  * Side effects: writes the user document on update; reads on lookup.
  */
 import { AgpUser } from '../models/AgpUser.js';
+import { agpReputationForUser } from './agpReviewService.js';
 import { AgpAppError, AGP_ERROR_CODES, agpValidationProblem } from '../utils/agpErrors.js';
 
 /**
@@ -116,5 +117,13 @@ export async function agpGetPublicProfileById(userId) {
   if (!user || user.isActive === false) {
     throw new AgpAppError(AGP_ERROR_CODES.NOT_FOUND, 'Profile not found', 404);
   }
+
+  // PROFILE_CONTRACT: ratings are aggregated on read, never stored as a
+  // client-supplied number. Nothing is saved here.
+  const reputation = await agpReputationForUser(user);
+  user.ratingAverage = reputation.ratingAverage;
+  user.ratingCount = reputation.ratingCount;
+  user.completedCount = reputation.completedCount;
+
   return user;
 }
