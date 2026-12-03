@@ -137,6 +137,98 @@ export function agpToMandiPrice(price) {
 }
 
 /**
+ * Location snapshot carried by an order. Coordinates stay null until a client
+ * supplies them; the district and state are always present.
+ */
+function agpToDestination(destination) {
+  if (!destination) {
+    return null;
+  }
+  const place = destination.toObject ? destination.toObject() : destination;
+  return {
+    label: place.label,
+    district: place.district,
+    state: place.state,
+    lat: typeof place.lat === 'number' ? place.lat : null,
+    lng: typeof place.lng === 'number' ? place.lng : null,
+  };
+}
+
+function agpToRouteQuote(quote) {
+  if (!quote) {
+    return null;
+  }
+  const value = quote.toObject ? quote.toObject() : quote;
+  return {
+    routeType: value.routeType,
+    hubId: agpAsId(value.hubId),
+    distanceKm: value.distanceKm ?? null,
+    transportPaise: value.transportPaise ?? 0,
+    handlingPaise: value.handlingPaise ?? 0,
+    otherPaise: value.otherPaise ?? 0,
+    totalCostPaise: value.totalCostPaise ?? 0,
+    estimatedMinutes: value.estimatedMinutes ?? null,
+    isSimulated: value.isSimulated !== false,
+  };
+}
+
+const AGP_ORDER_LISTING_SUMMARY = [
+  'cropName',
+  'category',
+  'batchCode',
+  'qualityGrade',
+  'pricePerKgPaise',
+  'district',
+  'state',
+  'imageUrl',
+  'status',
+];
+
+/**
+ * Order shape. `listing`, `farmer` and `buyer` are summaries when the query
+ * populated the reference, otherwise null. Price and total come from the stored
+ * snapshot, never from the client.
+ */
+export function agpToOrder(order) {
+  const listingDoc =
+    order.listingId && typeof order.listingId === 'object' ? order.listingId : null;
+  const farmerDoc =
+    order.farmerId && typeof order.farmerId === 'object' ? order.farmerId : null;
+  const buyerDoc =
+    order.buyerId && typeof order.buyerId === 'object' ? order.buyerId : null;
+
+  const listing = listingDoc ? { id: agpAsId(listingDoc.id || listingDoc._id) } : null;
+  if (listing) {
+    for (const key of AGP_ORDER_LISTING_SUMMARY) {
+      listing[key] = listingDoc[key] ?? null;
+    }
+  }
+
+  return {
+    id: agpAsId(order.id || order._id),
+    listingId: agpAsId(listingDoc ? listingDoc.id || listingDoc._id : order.listingId),
+    listing,
+    farmerId: agpAsId(farmerDoc ? farmerDoc.id || farmerDoc._id : order.farmerId),
+    farmer: agpToUserSummary(farmerDoc),
+    buyerId: agpAsId(buyerDoc ? buyerDoc.id || buyerDoc._id : order.buyerId),
+    buyer: agpToUserSummary(buyerDoc),
+    buyerRole: order.buyerRole,
+    quantityKg: order.quantityKg,
+    pricePerKgPaise: order.pricePerKgPaise,
+    totalPaise: order.totalPaise,
+    destination: agpToDestination(order.destination),
+    status: order.status,
+    routeType: order.routeType || null,
+    hubId: agpAsId(order.hubId),
+    routeQuote: agpToRouteQuote(order.routeQuote),
+    settlementStatus: order.settlementStatus,
+    sampleId: agpAsId(order.sampleId),
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
+  };
+}
+
+/**
  * Public user identity carried inside orders, jobs and review payloads later.
  */
 export function agpToUserSummary(user) {

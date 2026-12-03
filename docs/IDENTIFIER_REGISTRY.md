@@ -121,3 +121,32 @@ Scope column means: exported from the module, module-local constant, or server-o
 | seed:mandi | script | run the mandi seed | TL | backend/package.json | script | agpSeedMandi |
 | agpListingsContract tests | test suite | 26 database-free listing and mandi tests | TL | backend/test/agpListingsContract.test.js | file | API_CONTRACT |
 | agpListingsSmoke tests | test suite | live listing lifecycle with cleanup, skips without MONGODB_URI | TL | backend/test/agpListingsSmoke.test.js | file | API_CONTRACT |
+| AgpOrder | model | orders collection, ORDER_FLOW statuses | TL | backend/src/models/AgpOrder.js | exported | DATABASE_SCHEMA |
+| AGP_ORDER_STATUSES | constant | pending..cancelled lifecycle | TL | backend/src/models/AgpOrder.js | exported | ORDER_FLOW |
+| agpOrderSchema | schema | order fields, destination and routeQuote subdocs | TL | backend/src/models/AgpOrder.js | module local | DATABASE_SCHEMA |
+| agpOrderCreateSchema | validator | order placement body | TL | backend/src/validators/agpOrderValidators.js | exported | API_CONTRACT |
+| agpOrderQuerySchema | validator | order status filter and paging | TL | backend/src/validators/agpOrderValidators.js | exported | API_CONTRACT |
+| agpOrderTransitionSchema | validator | empty transition body | TL | backend/src/validators/agpOrderValidators.js | exported | API_CONTRACT |
+| agpCreateOrder | service | atomic reservation then order insert | TL | backend/src/services/agpOrderService.js | exported | API_CONTRACT |
+| agpListOrders | service | role-scoped own-order read | TL | backend/src/services/agpOrderService.js | exported | API_CONTRACT |
+| agpGetOrderById | service | participant-only order read | TL | backend/src/services/agpOrderService.js | exported | API_CONTRACT |
+| agpTransitionOrder | service | conditional single transition plus restore | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpConfirmOrder | service | pending to confirmed | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpRejectOrder | service | pending to rejected, restores stock | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpCancelOrder | service | pending to cancelled, restores stock | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpCompleteOrder | service | delivered to completed, simulated settlement | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpAssertOrderAction | function | transition guard, 403/404/409 | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpAssertOrderParticipant | function | farmer/buyer read guard | TL | backend/src/services/agpOrderService.js | exported | API_CONTRACT |
+| agpOrderTotalPaise | function | quantity times unit price | TL | backend/src/services/agpOrderService.js | exported | DATABASE_SCHEMA |
+| AGP_ORDER_ACTION_RULES | constant | transition actor/from/to/restore table | TL | backend/src/services/agpOrderService.js | exported | ORDER_FLOW |
+| agpGetOrders | controller | GET /orders | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpPostOrder | controller | POST /orders | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpGetOrder | controller | GET /orders/:id | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpPostOrderConfirm | controller | POST /orders/:id/confirm | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpPostOrderReject | controller | POST /orders/:id/reject | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpPostOrderCancel | controller | POST /orders/:id/cancel | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpPostOrderComplete | controller | POST /orders/:id/complete | TL | backend/src/controllers/agpOrderController.js | exported | API_CONTRACT |
+| agpOrderRouter | router | /api/orders | TL | backend/src/routes/agpOrderRoutes.js | exported | API_CONTRACT |
+| agpToOrder | function | order response shape | TL | backend/src/utils/agpProjections.js | exported | API_CONTRACT |
+| agpOrdersContract tests | test suite | 27 database-free order tests | TL | backend/test/agpOrdersContract.test.js | file | API_CONTRACT |
+| agpOrdersSmoke tests | test suite | concurrent reservation and lifecycle, skips without MONGODB_URI | TL | backend/test/agpOrdersSmoke.test.js | file | ORDER_FLOW |

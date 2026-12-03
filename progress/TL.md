@@ -111,3 +111,25 @@ Shipped the first half of T4 on `tl`: `/api/listings` (list, create, read, patch
 
 ### Not done yet (rest of T4)
 Orders with atomic reservation and oversell prevention, the profit/route optimizer, and delivery jobs. `availableKg` is the quantity orders will decrement once that lands; until then a farmer patch can set it directly.
+
+## T4 part 2: orders with atomic reservation (2026-12-03, 14:35 IST)
+
+Shipped `/api/orders` on `tl`: placement, own-order listing, single read, and the confirm/reject/cancel/complete transitions from ORDER_FLOW.
+
+### Oversell prevention
+Creation is one conditional `findOneAndUpdate` on the listing (`status: active`, `availableKg >= quantityKg`) with `$inc: -quantityKg`. The filter and the decrement are a single atomic document write, so two buyers competing for the same 1000 kg cannot both reserve. If the order insert then fails, a compensating `$inc` returns the reservation rather than leaving stock held by no order. `totalPaise` is computed from the listing price at reservation time; the client cannot send price, total, buyer or status.
+
+### Transitions
+`pending → confirmed` (owner farmer), `pending → rejected` (owner farmer), `pending → cancelled` (owner buyer), `delivered → completed` (owner buyer, sets `settlementStatus: simulated`). Reject and cancel restore the reserved kilograms exactly once, because the status write is itself conditional (`{_id, status: {$in: [...]}}`) — a second attempt matches nothing and returns 409 before any `$inc`. Completion never decrements again.
+
+`complete` requires `delivered`, which only the delivery-job flow can set; that is deliberate, so an unshipped order cannot be marked completed. No route quote exists yet, so `routeType`, `hubId` and `routeQuote` stay `null` until the optimizer lands.
+
+### Verification
+`npm --prefix backend test`: **101 passed, 0 failed, 0 skipped** (was 63). New: 27 database-free contract tests (validators, money, transition table and guard, read access, projection) and 11 live-database tests.
+
+The concurrency test, run against Atlas: three simultaneous 600 kg orders on one 1000 kg listing → exactly 1 fulfilled, 2 rejected with 409, final `availableKg` 400 and one order row. It also covers over-stock 409, self-order 403, outsider 403 on read and list, wrong-party transitions 403, double reject/cancel 409 with stock unchanged, confirm leaving stock reserved, complete-from-confirmed 409, and `delivered → completed` with simulated settlement. The test listing and its orders are deleted afterwards.
+
+### Deviations and gaps
+- DATABASE_SCHEMA/ORDER_FLOW say "one order per listing in MVP"; that contradicts partial reservations on a 1000 kg batch, so multiple orders may reserve parts of one batch and `availableKg` is the remaining stock. Recorded in API_CONTRACT.
+- `availableKg` is still directly patchable by the owning farmer with no reservation guard; a patch can therefore overwrite reserved stock.
+- Orders are not yet visible to delivery partners or hub managers; that arrives with the delivery-job task.

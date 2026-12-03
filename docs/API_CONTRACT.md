@@ -62,3 +62,28 @@ Listing item: `{id, farmerId, farmer, cropName, category, batchCode, qualityGrad
 Categories: `vegetables`, `fruits`, `grains`, `pulses`, `oilseeds`, `spices`, `other`. Grades: `A`, `B`, `C`. Quantities are whole kg, prices whole paise per kg.
 
 No live mandi feed is connected. Every price row carries `source` and `isSimulated`, and `meta.isSimulated` is true when the whole page is simulated — render the badge from that flag, never as live data. Seed with `npm --prefix backend run seed:mandi` (24 rows, three Maharashtra markets, eight crops).
+
+### T4 orders (atomic reservation), verified 2026-12-03
+
+`POST /orders` (wholesaler or government) → 201 with the order. Body: `{listingId, quantityKg, destination:{label,district,state,lat?,lng?}, sampleId?}`. Nothing else is accepted: `pricePerKgPaise`, `totalPaise`, `farmerId`, `buyerId` and `status` are derived server-side (`totalPaise = quantityKg × listing price at creation`). Quantities are whole kg.
+
+Reservation is atomic: a single conditional `findOneAndUpdate` decrements `listing.availableKg` only when `availableKg >= quantityKg` and the listing is `active`. Two buyers racing for the same stock therefore cannot both succeed — the loser gets `409 CONFLICT` with `Only <n> kg is available on this listing`. If the order write itself fails, the reservation is returned before the error propagates. Ordering your own listing is `403`.
+
+`GET /orders` returns only the caller's own orders: a farmer sees orders placed on their listings, a wholesaler or government account sees the orders it placed; other roles get `403`. Filter with `status`, page with `page`/`limit`.
+
+`GET /orders/:id` is readable by the farmer and the buyer on that order only.
+
+Transitions are `POST` with an empty body; the new status comes from the action, never from the client:
+
+| Route | Who | From → to | Stock |
+|---|---|---|---|
+| `/orders/:id/confirm` | owner farmer | pending → confirmed | stays reserved |
+| `/orders/:id/reject` | owner farmer | pending → rejected | restored once |
+| `/orders/:id/cancel` | owner buyer | pending → cancelled | restored once |
+| `/orders/:id/complete` | owner buyer | delivered → completed | not decremented again |
+
+`complete` sets `settlementStatus: "simulated"` — no real payment. It requires `delivered`, which the delivery-job flow sets; until jobs ship, an order cannot be completed through the API. A wrong party gets `403`, a wrong status `409`, and a repeat of a successful transition `409` without touching stock again (the transition itself is conditional, so restore happens exactly once).
+
+Order item: `{id, listingId, listing, farmerId, farmer, buyerId, buyer, buyerRole, quantityKg, pricePerKgPaise, totalPaise, destination:{label,district,state,lat,lng}, status, routeType, hubId, routeQuote, settlementStatus, sampleId, createdAt, updatedAt}`. `listing` is `{id, cropName, category, batchCode, qualityGrade, pricePerKgPaise, district, state, imageUrl, status}`; `farmer` and `buyer` use the same user summary as listings. `routeType`, `hubId` and `routeQuote` stay `null` until the optimizer picks a route at confirmation. Statuses: `pending`, `confirmed`, `inTransit`, `delivered`, `completed`, `rejected`, `cancelled`.
+
+Multiple orders may reserve parts of one batch; `availableKg` is the truthful remaining stock. A farmer patch can still set `availableKg` directly, so the marketplace should treat `availableKg === 0` as sold out.
