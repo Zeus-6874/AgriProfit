@@ -44,3 +44,11 @@ Base `/api`. JSON success `{ "data": ... }`; list `{ "data": [...], "meta": { "p
 | GET /analytics/government | government | → {completedOrders,totalVolumeKg,totalTradePaise,procurementPaise,byCrop,byDistrict,isSimulated} |
 
 List/item entity shapes follow DATABASE_SCHEMA, excluding sensitive data; user shapes follow PROFILE_CONTRACT. `options` array: {id,label,routeType,hubId,grossPaise,totalCostPaise,netPaise,estimatedMinutes,feasible,reason,isSimulated}. Analytics byCrop/byDistrict entries {label,volumeKg,tradePaise}. `recommendedOptionId` null if none feasible. Farmer optimizer can compare mandi estimates with marketplace options; no sale execution implied by a quote. Server computes quote again on confirm. Proposed contract requires TL approval before dependent UI development.
+
+## Frontend integration (DEV1), verified 2026-12-03
+
+Production base URL: `https://agriprofit.vercel.app/api`. Local base URL: `http://localhost:5000/api`. Build the client with a relative base (`/api`) so one build works on both; no `VITE_` secret is ever needed.
+
+Auth flow: `POST /auth/register` or `POST /auth/login` → `data.token` plus `data.user` (private shape). Send `Authorization: Bearer <token>` on every other call. Keep the token in memory (or sessionStorage at most); there is no refresh flow, so a 401 means send the user back to `/login`. Load the session on boot with `GET /auth/me`, which returns the same private user shape.
+
+Verified live responses: login 200 for all five seeded roles; `/auth/me` 200 with no `passwordHash`; `PATCH /profiles/me` 200 and persisted; `GET /profiles/:id` 200 public shape with no email, phone or address; privileged registration 403; duplicate email 409; missing or bad token 401. Errors are always `{ "error": { "code", "message", "fields"? } }` — branch on `code`, not on message text. `fields` keys match request body keys for `VALIDATION_ERROR`.

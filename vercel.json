@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "if [ -f frontend/package.json ]; then npm --prefix frontend i --no-audit && npm --prefix frontend run build; else mkdir -p frontend/dist; echo '<h1>AgriProfit API</h1><p>Frontend build not deployed.</p>' > frontend/dist/index.html; fi",
+  "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.js": {
       "memory": 1024,
@@ -10,6 +12,10 @@
     {
       "source": "/api/(.*)",
       "destination": "/api"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ]
 }
