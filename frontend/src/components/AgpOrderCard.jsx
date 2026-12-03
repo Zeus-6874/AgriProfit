@@ -30,6 +30,12 @@ export function AgpOrderCard({
 
   const jobs = Array.isArray(order.jobs) ? order.jobs : [];
   const routeQuote = order.routeQuote;
+  // The API nests batch details under `listing`; the demo store keeps them on
+  // the order itself, so accept either and never fall back to a generic label
+  // when the real crop is available.
+  const listing = order.listing || null;
+  const cropName = order.cropName || listing?.cropName || 'Produce Lot';
+  const batchCode = order.batchCode || listing?.batchCode || null;
 
   return (
     <article className="bg-surface-card border border-outline rounded-lg p-5 shadow-card flex flex-col gap-4">
@@ -39,9 +45,9 @@ export function AgpOrderCard({
             <span className="font-mono text-mono-sm text-on-surface-muted uppercase">
               {order.id}
             </span>
-            {order.batchCode ? (
+            {batchCode ? (
               <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-surface border border-outline text-on-surface">
-                {order.batchCode}
+                {batchCode}
               </span>
             ) : null}
             <AgpStatusBadge status={order.status} />
@@ -50,7 +56,7 @@ export function AgpOrderCard({
             ) : null}
           </div>
           <h3 className="font-title text-title-lg text-on-surface mt-1.5">
-            {agpFormatKg(order.quantityKg)} {order.cropName || 'Produce Lot'}
+            {agpFormatKg(order.quantityKg)} {cropName}
           </h3>
           <p className="font-body text-body-md text-on-surface-muted inline-flex items-center gap-1 mt-0.5">
             <MapPin className="w-3.5 h-3.5 text-secondary shrink-0" aria-hidden="true" />
