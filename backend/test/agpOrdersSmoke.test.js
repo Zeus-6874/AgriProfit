@@ -16,6 +16,7 @@ import { AgpUser } from '../src/models/AgpUser.js';
 import { AgpListing } from '../src/models/AgpListing.js';
 import { AgpOrder } from '../src/models/AgpOrder.js';
 import { AgpDeliveryJob } from '../src/models/AgpDeliveryJob.js';
+import { agpUpdateListing } from '../src/services/agpListingService.js';
 import {
   agpCreateOrder,
   agpListOrders,
@@ -101,6 +102,21 @@ describe(
       const reloaded = await AgpListing.findById(listing._id);
       assert.equal(reloaded.availableKg, 400, 'exactly one 600 kg reservation was applied');
       assert.equal(await AgpOrder.countDocuments({ listingId: listing._id }), 1);
+    });
+
+    test('refuses a farmer patch that would overwrite reserved stock', async () => {
+      await assert.rejects(
+        () => agpUpdateListing(farmer, String(listing._id), { availableKg: 1000 }),
+        (error) => error.status === 409 && /reserved stock/.test(error.message),
+      );
+      assert.equal((await AgpListing.findById(listing._id)).availableKg, 400);
+
+      // Price changes stay allowed while stock is reserved.
+      const repriced = await agpUpdateListing(farmer, String(listing._id), {
+        pricePerKgPaise: 2900,
+      });
+      assert.equal(repriced.pricePerKgPaise, 2900);
+      await AgpListing.updateOne({ _id: listing._id }, { $set: { pricePerKgPaise: 2200 } });
     });
 
     test('refuses an order larger than the remaining stock', async () => {

@@ -168,3 +168,17 @@ Hub legs (`firstMile`/`lastMile`), hub receipt/dispatch, samples, reviews, requi
 
 ### Still missing
 Hub receipt/dispatch and inventory, samples, reviews, requirements, analytics.
+
+## Stabilization pass on audit findings (2026-12-03, 16:05 IST)
+
+Addressed the critical defects from the external audit before adding anything new.
+
+1. **Intermittent 503 (fixed).** `agpDb.js` cached the connection promise forever. After Atlas dropped the socket the promise still resolved, so `agpConnectDb` returned without reconnecting and `health` reported `database: down` until the process recycled. The cache is now cleared on `disconnected`/`close` and whenever `readyState` is 0, the resolved connection is verified to be `readyState === 1`, and a failed attempt is dropped. `/health` therefore retries a real connection.
+2. **Reserved stock protected (fixed).** A farmer patch could overwrite `availableKg` while orders held stock, handing out kilograms already sold. `PATCH /listings/:id` now rejects `availableKg` with 409 while any `pending/confirmed/inTransit/delivered` order exists on the listing; every other field stays editable. Covered by a live-database test and a database-free test of the reserving-status list.
+3. **Silent mock fallback (fixed).** `agpPlatformService` treated any `404 NOT_FOUND` as "endpoint not built" and substituted demo records. Orders, single orders, delivery jobs and both optimizer routes are now strict: a genuine 404 surfaces as an error. Only still-unbuilt endpoints (reviews, hubs, hub operations, samples, requirements, analytics) keep the labelled preview fallback.
+4. **Multi-document consistency (reviewed, unchanged).** Order create reserves before insert and compensates on insert failure; reject/cancel restore only after the conditional status write wins, so a duplicate cannot restore twice; confirmation reverts the order to `pending` if the leg or the quote cannot be written. Each path has a live-database test. No transaction is used because the demo cluster is a standalone replica-less tier; the compensating writes are the deliberate mechanism.
+5. **Optimizer (already complete).** Deterministic integer-paise tariff, direct vs hub comparison, explicit `isSimulated`, and confirmation now books the recommended option's route and fee.
+6. **Not done in this pass:** three-way ratings endpoints and further demo-account hardening. Ratings need a new model, aggregation and UI contract; adding them minutes before the deadline would have risked the deploy. Demo accounts remain seeded, fictional, rate-limited, with no privileged self-registration — recorded as accepted demo risk.
+
+### Verification
+`npm --prefix backend test`: **150 passed, 0 failed, 0 skipped** (was 147). Frontend: `eslint src` clean, **15/15** tests, `vite build` clean.

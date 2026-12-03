@@ -184,7 +184,7 @@ export async function agpGetMandiPrices(query = {}, { isDemoSession = false } = 
 export async function agpRunProfitOptimizer(payload, { isDemoSession = false } = {}) {
   return agpReadWithPreview({
     isDemoSession,
-    allowPreview: true,
+    allowPreview: false,
     liveCall: () => agpApiRequest('/optimizer/profit', { method: 'POST', body: payload }),
     mockCall: () => agpDemoStore.optimizeProfit(payload),
   });
@@ -193,7 +193,7 @@ export async function agpRunProfitOptimizer(payload, { isDemoSession = false } =
 export async function agpRunRouteOptimizer(payload, { isDemoSession = false } = {}) {
   return agpReadWithPreview({
     isDemoSession,
-    allowPreview: true,
+    allowPreview: false,
     liveCall: () => agpApiRequest('/optimizer/routes', { method: 'POST', body: payload }),
     mockCall: () => agpDemoStore.optimizeRoutes(payload),
   });
@@ -211,7 +211,7 @@ export async function agpCreateOrder(payload, { isDemoSession = false, actorUser
 export async function agpGetOrders(query = {}, { isDemoSession = false, actorUser } = {}) {
   return agpReadWithPreview({
     isDemoSession,
-    allowPreview: true,
+    allowPreview: false,
     liveCall: () => agpApiRequest('/orders', { query, preserveEnvelope: true }),
     mockCall: () => agpDemoStore.getOrders(actorUser, query),
   });
@@ -220,7 +220,7 @@ export async function agpGetOrders(query = {}, { isDemoSession = false, actorUse
 export async function agpGetOrderById(id, { isDemoSession = false } = {}) {
   return agpReadWithPreview({
     isDemoSession,
-    allowPreview: true,
+    allowPreview: false,
     liveCall: () => agpApiRequest(`/orders/${id}`),
     mockCall: () => agpDemoStore.getOrderById(id),
   });
@@ -238,7 +238,7 @@ export async function agpTransitionOrder(id, action, { isDemoSession = false, op
 export async function agpGetDeliveryJobs(query = {}, { isDemoSession = false, actorUser } = {}) {
   return agpReadWithPreview({
     isDemoSession,
-    allowPreview: true,
+    allowPreview: false,
     liveCall: () => agpApiRequest('/delivery-jobs', { query, preserveEnvelope: true }),
     mockCall: () => agpDemoStore.getDeliveryJobs(actorUser, query),
   });

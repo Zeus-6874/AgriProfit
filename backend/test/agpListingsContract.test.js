@@ -14,7 +14,11 @@ import {
   agpListingQuerySchema,
 } from '../src/validators/agpListingValidators.js';
 import { agpMandiQuerySchema } from '../src/validators/agpMandiValidators.js';
-import { agpAssertListingOwner } from '../src/services/agpListingService.js';
+import {
+  agpAssertListingOwner,
+  AGP_LISTING_RESERVING_ORDER_STATUSES,
+} from '../src/services/agpListingService.js';
+import { agpDbSnapshot, agpDbHasCachedAttempt } from '../src/config/agpDb.js';
 import { agpPagination, AGP_PAGE_LIMIT_MAX } from '../src/utils/agpPagination.js';
 import { agpToListing, agpToMandiPrice } from '../src/utils/agpProjections.js';
 import { agpSendList } from '../src/utils/agpResponse.js';
@@ -219,6 +223,31 @@ describe('listing ownership', () => {
       () => agpAssertListingOwner(null, { id: AGP_FARMER_ID }),
       (error) => error.status === 404 && error.code === AGP_ERROR_CODES.NOT_FOUND,
     );
+  });
+});
+
+describe('reserved inventory protection', () => {
+  test('treats every non-terminal order status as reserving stock', () => {
+    assert.deepEqual(AGP_LISTING_RESERVING_ORDER_STATUSES, [
+      'pending',
+      'confirmed',
+      'inTransit',
+      'delivered',
+    ]);
+    for (const released of ['completed', 'rejected', 'cancelled']) {
+      assert.equal(
+        AGP_LISTING_RESERVING_ORDER_STATUSES.includes(released),
+        false,
+        `${released} must not hold stock`,
+      );
+    }
+  });
+});
+
+describe('database connection state', () => {
+  test('reports down without a cached attempt before connecting', () => {
+    assert.equal(agpDbHasCachedAttempt(), false);
+    assert.equal(agpDbSnapshot(), 'down');
   });
 });
 

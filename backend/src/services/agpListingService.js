@@ -8,6 +8,7 @@
  */
 import mongoose from 'mongoose';
 import { AgpListing } from '../models/AgpListing.js';
+import { AgpOrder } from '../models/AgpOrder.js';
 import { AgpAppError, AGP_ERROR_CODES } from '../utils/agpErrors.js';
 import { agpPagination, agpPaginationMeta } from '../utils/agpPagination.js';
 
@@ -133,6 +134,18 @@ export async function agpGetListingById(listingId) {
   return listing;
 }
 
+/**
+ * Statuses whose kilograms are reserved by an order and must not be overwritten
+ * by a listing patch. Cancelled and rejected orders have already returned their
+ * quantity to availableKg.
+ */
+export const AGP_LISTING_RESERVING_ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'inTransit',
+  'delivered',
+];
+
 export async function agpUpdateListing(user, listingId, patch) {
   if (!mongoose.isValidObjectId(listingId)) {
     throw new AgpAppError(AGP_ERROR_CODES.NOT_FOUND, 'Listing not found', 404);
@@ -140,6 +153,23 @@ export async function agpUpdateListing(user, listingId, patch) {
 
   const listing = await AgpListing.findById(listingId);
   agpAssertListingOwner(listing, user);
+
+  // availableKg is the POST-reservation figure. Letting a patch set it while
+  // orders hold stock would hand out kilograms an order has already bought, so
+  // the field is frozen until those orders reach a terminal state.
+  if (patch.availableKg !== undefined) {
+    const reserved = await AgpOrder.countDocuments({
+      listingId: listing._id,
+      status: { $in: AGP_LISTING_RESERVING_ORDER_STATUSES },
+    });
+    if (reserved > 0) {
+      throw new AgpAppError(
+        AGP_ERROR_CODES.CONFLICT,
+        'This listing has reserved stock for open orders, so its available quantity cannot be changed',
+        409,
+      );
+    }
+  }
 
   for (const field of AGP_LISTING_PATCHABLE_FIELDS) {
     if (patch[field] !== undefined) {

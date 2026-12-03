@@ -132,3 +132,9 @@ Option shape (matches the frontend component):
 - Hubs come from the `hubs` collection (`npm --prefix backend run seed:hubs` creates two fictional Maharashtra hubs). With no active hub, only the direct option is returned; nothing is invented.
 
 `POST /orders/:id/confirm` now runs this engine on the order and books the recommended option: `routeType` and `routeQuote` come from the option and the delivery leg's `feePaise` is the option's `transportPaise`. If no option is feasible the order is put back to `pending` with `409 CONFLICT` (`No feasible delivery route for this order, so it stays pending`). The quote and the leg fee therefore always agree.
+
+### Stabilization (audit fixes), verified 2026-12-03
+
+- `PATCH /listings/:id` refuses `availableKg` with `409 CONFLICT` while the listing has any `pending`, `confirmed`, `inTransit` or `delivered` order, because those kilograms are already reserved. Other fields (price, grade, place, image, `status`) stay editable. Once every order on the batch is terminal the quantity is editable again.
+- `GET /health` now reconnects instead of reusing a dead cached connection: the cached attempt is cleared on `disconnected`/`close` and whenever the socket is not ready, so a dropped Atlas socket recovers on the next request rather than reporting `down` indefinitely.
+- Frontend: only endpoints that are genuinely unbuilt may fall back to demo data. `/orders`, `/orders/:id`, `/delivery-jobs`, `/optimizer/routes` and `/optimizer/profit` now surface a real 404 instead of rendering mock records, so a missing or foreign order shows an error, not invented data.
