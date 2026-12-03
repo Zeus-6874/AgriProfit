@@ -15,6 +15,7 @@ import { agpConnectDb, agpDisconnectDb } from '../src/config/agpDb.js';
 import { AgpUser } from '../src/models/AgpUser.js';
 import { AgpListing } from '../src/models/AgpListing.js';
 import { AgpOrder } from '../src/models/AgpOrder.js';
+import { AgpDeliveryJob } from '../src/models/AgpDeliveryJob.js';
 import {
   agpCreateOrder,
   agpListOrders,
@@ -67,6 +68,8 @@ describe(
     });
 
     after(async () => {
+      const orderIds = await AgpOrder.find({ listingId: listing._id }).select('_id');
+      await AgpDeliveryJob.deleteMany({ orderId: { $in: orderIds.map((row) => row._id) } });
       await AgpOrder.deleteMany({ listingId: listing._id });
       await AgpListing.deleteMany({ batchCode: AGP_TEST_BATCH });
       await agpDisconnectDb();

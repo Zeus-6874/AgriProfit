@@ -133,3 +133,20 @@ The concurrency test, run against Atlas: three simultaneous 600 kg orders on one
 - DATABASE_SCHEMA/ORDER_FLOW say "one order per listing in MVP"; that contradicts partial reservations on a 1000 kg batch, so multiple orders may reserve parts of one batch and `availableKg` is the remaining stock. Recorded in API_CONTRACT.
 - `availableKg` is still directly patchable by the owning farmer with no reservation guard; a patch can therefore overwrite reserved stock.
 - Orders are not yet visible to delivery partners or hub managers; that arrives with the delivery-job task.
+
+## T4 part 3: delivery jobs and end-to-end order completion (2026-12-03, 15:05 IST)
+
+`/api/delivery-jobs` shipped: open legs, own legs, atomic accept, and the `pickedUp`/`delivered` steps. An order now reaches `delivered` and then `completed` entirely through the API.
+
+### Behaviour
+- Confirming an order creates exactly one `direct` leg (`available`) and sets `routeType:"direct"` plus a `routeQuote`. The unique `orderId+legType` index makes a repeat call harmless; if the leg cannot be created the order goes back to `pending` instead of being stranded confirmed.
+- The fee is a simulated estimate (₹50 base + ₹2/kg) and every quote/`routeQuote` says `isSimulated: true`; no distance or freight feed exists.
+- `GET /delivery-jobs` shows unassigned `available` legs, filtered to the caller's declared `profile.capacityKg`. `mine=true` shows the caller's own legs in every status.
+- Accept is one conditional `findOneAndUpdate` (`status:"available"`, `partnerId:null`), so two partners cannot both take a leg; the loser gets `409`. A leg above declared capacity is `400`.
+- `pickedUp` moves the order to `inTransit`; `delivered` moves it to `delivered`, which is the condition the buyer's `complete` requires. Both writes are conditional, so duplicate taps cannot apply twice or re-mark the order.
+
+### Verification
+`npm --prefix backend test`: **126 passed, 0 failed, 0 skipped** (was 101). New: 15 database-free tests (fee, capacity, step guard, validators, projection) and 10 live-Atlas tests covering leg creation, single-leg uniqueness, role 403s, capacity filtering and the 400, accept race 409, wrong-account status 403, `pickedUp → inTransit`, `delivered → delivered`, duplicate-step 409, buyer completion with simulated settlement, and 404s. The delivery test deletes its listing, orders and jobs afterwards, and the existing order suite now removes the legs confirmation creates.
+
+### Still missing
+Hub legs (`firstMile`/`lastMile`), hub receipt/dispatch, samples, reviews, requirements, analytics and the profit/route optimizer. Lists and hubs remain labelled preview data in the frontend.

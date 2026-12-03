@@ -229,6 +229,32 @@ export function agpToOrder(order) {
 }
 
 /**
+ * Delivery job shape. `partner` is the assigned partner summary when the query
+ * populated partnerId, otherwise null. Pickup and destination are the location
+ * snapshots stored on the job, so a partner never sees the buyer's address
+ * outside the leg they were assigned.
+ */
+export function agpToDeliveryJob(job) {
+  const partnerDoc =
+    job.partnerId && typeof job.partnerId === 'object' ? job.partnerId : null;
+
+  return {
+    id: agpAsId(job.id || job._id),
+    orderId: agpAsId(job.orderId),
+    legType: job.legType,
+    pickup: agpToDestination(job.pickup),
+    destination: agpToDestination(job.destination),
+    quantityKg: job.quantityKg,
+    feePaise: job.feePaise,
+    partnerId: agpAsId(partnerDoc ? partnerDoc.id || partnerDoc._id : job.partnerId),
+    partner: agpToUserSummary(partnerDoc),
+    status: job.status,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+  };
+}
+
+/**
  * Public user identity carried inside orders, jobs and review payloads later.
  */
 export function agpToUserSummary(user) {

@@ -150,3 +150,25 @@ Scope column means: exported from the module, module-local constant, or server-o
 | agpToOrder | function | order response shape | TL | backend/src/utils/agpProjections.js | exported | API_CONTRACT |
 | agpOrdersContract tests | test suite | 27 database-free order tests | TL | backend/test/agpOrdersContract.test.js | file | API_CONTRACT |
 | agpOrdersSmoke tests | test suite | concurrent reservation and lifecycle, skips without MONGODB_URI | TL | backend/test/agpOrdersSmoke.test.js | file | ORDER_FLOW |
+| AgpDeliveryJob | model | deliveryjobs collection, one leg per order | TL | backend/src/models/AgpDeliveryJob.js | exported | DATABASE_SCHEMA |
+| AGP_JOB_STATUSES | constant | available→accepted→pickedUp→delivered | TL | backend/src/models/AgpDeliveryJob.js | exported | ORDER_FLOW |
+| AGP_JOB_LEG_TYPES | constant | direct, firstMile, lastMile | TL | backend/src/models/AgpDeliveryJob.js | exported | DATABASE_SCHEMA |
+| agpDeliveryJobSchema | schema | job fields and unique orderId+legType | TL | backend/src/models/AgpDeliveryJob.js | module local | DATABASE_SCHEMA |
+| agpDeliveryJobQuerySchema | validator | available/mine filters and paging | TL | backend/src/validators/agpDeliveryValidators.js | exported | API_CONTRACT |
+| agpDeliveryJobStatusSchema | validator | pickedUp/delivered only | TL | backend/src/validators/agpDeliveryValidators.js | exported | ORDER_FLOW |
+| agpCreateDirectJob | service | idempotent direct leg for a confirmed order | TL | backend/src/services/agpDeliveryService.js | exported | ORDER_FLOW |
+| agpListDeliveryJobs | service | open or own legs for a partner | TL | backend/src/services/agpDeliveryService.js | exported | API_CONTRACT |
+| agpAcceptDeliveryJob | service | atomic accept, 409 on race | TL | backend/src/services/agpDeliveryService.js | exported | ORDER_FLOW |
+| agpUpdateJobStatus | service | one-step advance, syncs order status | TL | backend/src/services/agpDeliveryService.js | exported | ORDER_FLOW |
+| agpAssertJobCapacity | function | declared-capacity guard, 400 | TL | backend/src/services/agpDeliveryService.js | exported | ORDER_FLOW |
+| agpAssertJobStatusChange | function | assignment and step guard | TL | backend/src/services/agpDeliveryService.js | exported | ORDER_FLOW |
+| agpDeliveryFeePaise | function | simulated fee from quantity | TL | backend/src/services/agpDeliveryService.js | exported | DATABASE_SCHEMA |
+| AGP_JOB_STATUS_TRANSITIONS | constant | allowed-from table per step | TL | backend/src/services/agpDeliveryService.js | exported | ORDER_FLOW |
+| AGP_DELIVERY_BASE_PAISE / AGP_DELIVERY_PER_KG_PAISE | constant | simulated fee constants | TL | backend/src/services/agpDeliveryService.js | exported | API_CONTRACT |
+| agpGetDeliveryJobs | controller | GET /delivery-jobs | TL | backend/src/controllers/agpDeliveryController.js | exported | API_CONTRACT |
+| agpPostAcceptJob | controller | POST /delivery-jobs/:id/accept | TL | backend/src/controllers/agpDeliveryController.js | exported | API_CONTRACT |
+| agpPostJobStatus | controller | POST /delivery-jobs/:id/status | TL | backend/src/controllers/agpDeliveryController.js | exported | API_CONTRACT |
+| agpDeliveryRouter | router | /api/delivery-jobs | TL | backend/src/routes/agpDeliveryRoutes.js | exported | API_CONTRACT |
+| agpToDeliveryJob | function | job response shape | TL | backend/src/utils/agpProjections.js | exported | API_CONTRACT |
+| agpDeliveryJobsContract tests | test suite | 15 database-free job tests | TL | backend/test/agpDeliveryJobsContract.test.js | file | API_CONTRACT |
+| agpDeliveryJobsSmoke tests | test suite | leg lifecycle and atomic accept, skips without MONGODB_URI | TL | backend/test/agpDeliveryJobsSmoke.test.js | file | ORDER_FLOW |

@@ -87,3 +87,30 @@ Transitions are `POST` with an empty body; the new status comes from the action,
 Order item: `{id, listingId, listing, farmerId, farmer, buyerId, buyer, buyerRole, quantityKg, pricePerKgPaise, totalPaise, destination:{label,district,state,lat,lng}, status, routeType, hubId, routeQuote, settlementStatus, sampleId, createdAt, updatedAt}`. `listing` is `{id, cropName, category, batchCode, qualityGrade, pricePerKgPaise, district, state, imageUrl, status}`; `farmer` and `buyer` use the same user summary as listings. `routeType`, `hubId` and `routeQuote` stay `null` until the optimizer picks a route at confirmation. Statuses: `pending`, `confirmed`, `inTransit`, `delivered`, `completed`, `rejected`, `cancelled`.
 
 Multiple orders may reserve parts of one batch; `availableKg` is the truthful remaining stock. A farmer patch can still set `availableKg` directly, so the marketplace should treat `availableKg === 0` as sold out.
+
+### T4 delivery jobs (direct leg), verified 2026-12-03
+
+Confirming an order now creates its transport leg and a route quote, so an order can travel
+`pending → confirmed → inTransit → delivered → completed` through the API.
+
+`POST /orders/:id/confirm` (owner farmer) creates exactly one `legType: "direct"` job with status `available`, and sets `routeType: "direct"` plus `routeQuote`. Hub legs (`firstMile`/`lastMile`) are not built yet. If the leg cannot be created the order returns to `pending` rather than sitting confirmed with nothing to deliver it.
+
+`routeQuote` = `{routeType:"direct", hubId:null, distanceKm:null, transportPaise, handlingPaise:0, otherPaise:0, totalCostPaise, estimatedMinutes:null, isSimulated:true}`. The fee is a **simulated** estimate — flat ₹50 pickup plus ₹2/kg — because no distance matrix or freight rate is connected. Render it as an estimate, not a live quote.
+
+All delivery routes are `deliveryPartner` only (403 for every other role):
+
+| Endpoint | Body | Result |
+|---|---|---|
+| `GET /delivery-jobs` | — | open legs the partner can carry |
+| `GET /delivery-jobs?mine=true&status=` | — | legs assigned to the caller |
+| `POST /delivery-jobs/:id/accept` | `{}` | `available → accepted` |
+| `POST /delivery-jobs/:id/status` | `{status:"pickedUp"}` | `accepted → pickedUp`, order becomes `inTransit` |
+| `POST /delivery-jobs/:id/status` | `{status:"delivered"}` | `pickedUp → delivered`, order becomes `delivered` |
+
+- `GET /delivery-jobs` returns `status=available`, unassigned legs only, and hides legs heavier than the caller's declared `profile.capacityKg` (an undeclared capacity is not enforced). `mine=true` returns the caller's own legs in every status.
+- Acceptance is atomic: one conditional write requires `status:"available"` and `partnerId:null`. A second partner gets `409 CONFLICT` (`Another partner accepted this job first`), and a repeat accept gets `409`.
+- A leg above the partner's declared capacity → `400 VALIDATION_ERROR` (`This leg is 600 kg, above your declared capacity of 100 kg`).
+- Only the assigned partner may advance a job (`403` otherwise); skipping a step, or repeating one, is `409`. The write is conditional, so a duplicate tap cannot apply twice.
+- Settlement is still simulated: completion sets `settlementStatus: "simulated"`. No payment is ever taken.
+
+Job item: `{id, orderId, legType, pickup:{label,district,state,lat,lng}, destination:{label,district,state,lat,lng}, quantityKg, feePaise, partnerId, partner, status, createdAt, updatedAt}`. `partner` is `{id, role, displayName, avatarUrl, district, state}` or `null` while unassigned. `pickup.label` is `Farm gate, <district>`. There is no `cropName` or `distanceKm` on a job yet.

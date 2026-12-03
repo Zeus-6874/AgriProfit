@@ -12,6 +12,10 @@ import mongoose from 'mongoose';
 import { AgpListing } from '../models/AgpListing.js';
 import { AgpOrder } from '../models/AgpOrder.js';
 import { AgpAppError, AGP_ERROR_CODES } from '../utils/agpErrors.js';
+import {
+  agpCreateDirectJob,
+  agpDeliveryFeePaise,
+} from './agpDeliveryService.js';
 import { agpPagination, agpPaginationMeta } from '../utils/agpPagination.js';
 
 /** Fields shown for the listing an order belongs to. */
@@ -288,8 +292,45 @@ export async function agpTransitionOrder(user, orderId, action) {
   return agpPopulateOrder(AgpOrder.findById(updated._id));
 }
 
-export function agpConfirmOrder(user, orderId) {
-  return agpTransitionOrder(user, orderId, 'confirm');
+export async function agpConfirmOrder(user, orderId) {
+  const order = await agpTransitionOrder(user, orderId, 'confirm');
+
+  // Confirmation is where the route is chosen. Direct is the only route that
+  // exists until hub routing ships, so the order gets one direct leg and a
+  // quote whose fee is explicitly a simulated estimate.
+  try {
+    await agpCreateDirectJob(order);
+    const feePaise = agpDeliveryFeePaise(order.quantityKg);
+    await AgpOrder.updateOne(
+      { _id: order._id, status: 'confirmed' },
+      {
+        $set: {
+          routeType: 'direct',
+          routeQuote: {
+            routeType: 'direct',
+            hubId: null,
+            distanceKm: null,
+            transportPaise: feePaise,
+            handlingPaise: 0,
+            otherPaise: 0,
+            totalCostPaise: feePaise,
+            estimatedMinutes: null,
+            isSimulated: true,
+          },
+        },
+      },
+    );
+  } catch (error) {
+    // No leg means nothing can deliver this order: put it back in pending so
+    // the farmer can retry instead of leaving a confirmed order that is stuck.
+    await AgpOrder.updateOne(
+      { _id: order._id, status: 'confirmed' },
+      { $set: { status: 'pending', routeType: null, routeQuote: null } },
+    ).catch(() => {});
+    throw error;
+  }
+
+  return agpPopulateOrder(AgpOrder.findById(order._id));
 }
 
 export function agpRejectOrder(user, orderId) {
