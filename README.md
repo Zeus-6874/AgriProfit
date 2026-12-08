@@ -1,9 +1,25 @@
 # AgriProfit
 
-Owner: TL | Version: 1.0 | Status: Draft for TL approval | Updated: 2026-12-03
+![MVP design](https://img.shields.io/badge/MVP%20design-8D562A?style=flat-square) ![Agricultural logistics](https://img.shields.io/badge/Agricultural%20logistics-397251?style=flat-square)
 
-B2B/B2G agricultural commerce and intelligent logistics. Connecting Farmers. Empowering Businesses. Optimizing Agriculture.
+A design for moving bulk crop orders from farms to wholesalers and institutional buyers. The central logistics decision is whether an order should travel directly to the buyer or through a collection hub.
 
-Start with AGENTS.md, TEAM_RULES.md and COMPULSORY_BEFORE_EVERY_RUN.md. Read docs/MVP_REQUIREMENTS.md, docs/PROFILE_CONTRACT.md, docs/API_CONTRACT.md, docs/DATABASE_SCHEMA.md, docs/DESIGN.md and docs/PLAN.md. Every member reads all project-authored Markdown, uses their own prompt in prompts/, and waits for human approval before code changes. TL approves this draft before first documentation-only commit. No production integration or working application is claimed. Reference visual is in docs/reference-ui.jpeg; do not publish it if reuse rights are unclear.
+```mermaid
+flowchart LR
+    A[Farm listing] --> B[Bulk order]
+    B --> C[Direct delivery]
+    B --> D[Collection hub]
+    C --> E[Buyer]
+    D --> E
+```
 
-Tech: React/Vite, Tailwind, Node/Express, MongoDB Atlas, npm, one Vercel project, Windows-friendly commands. Proposed JavaScript/JSX for speed. Main branch integrates tl, dev1, dev2, dev3. No secrets in repository.
+## Follow an order through the design
+
+| Question | Document |
+| --- | --- |
+| Who can list, buy, and deliver? | [MVP requirements](docs/MVP_REQUIREMENTS.md) |
+| How does an order move between participants? | [Order flow](docs/ORDER_FLOW.md) |
+| How are delivery options compared? | [Optimization design](docs/OPTIMIZATION_ENGINE.md) |
+| What would the application store and expose? | [Database schema](docs/DATABASE_SCHEMA.md) · [API contract](docs/API_CONTRACT.md) |
+
+**Implementation stage:** requirements and architecture. The proposed stack is React, Vite, Tailwind CSS, Express, and MongoDB Atlas. [Current project state](docs/PROJECT_STATE.md) · [Implementation plan](docs/PLAN.md) · [Contributor instructions](AGENTS.md) · [Team rules](TEAM_RULES.md)
